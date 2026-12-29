@@ -44,12 +44,21 @@ goreleaser build --snapshot --clean --single-target   # dist/gotimer_linux_amd64
 goreleaser release --snapshot --clean                 # dist/gotimer_<ver>_linux_amd64.tar.gz + checksums
 ```
 
-The same commands are available as `make check`, `make snapshot-build`, and `make snapshot-release`. Publishing is disabled (`release.disable: true`), so no token is needed.
+The same commands are available as `make check`, `make snapshot-build`, and `make snapshot-release`. Snapshot runs never publish and need no token. Local runs build linux/amd64. On an arm64 machine, prefix the commands with `TARGET_ARCH=arm64`.
+
+### GitHub releases (CI)
+
+`.github/workflows/release.yml` runs when you publish a GitHub release. Fyne needs CGO, so each architecture is built natively: one job runs on an `ubuntu-24.04` runner (amd64) and one on an `ubuntu-24.04-arm` runner (arm64). Each job runs the tests, then GoReleaser, and attaches its archive to the release:
+
+- `gotimer_<version>_linux_amd64.tar.gz` and `gotimer_<version>_linux_arm64.tar.gz` (each contains the `gotimer` binary and README)
+- `gotimer_<version>_amd64_checksums.txt` and `gotimer_<version>_arm64_checksums.txt`
+
+To cut a release, create and publish a release on GitHub with a tag like `v1.0.0`. Use semver tags. You can also run the workflow manually (Actions → Release → Run workflow), which builds snapshots and uploads them as workflow artifacts without publishing anything.
 
 **Install from a release archive:**
 
 ```sh
-tar xzf gotimer_<version>_linux_amd64.tar.gz
+tar xzf gotimer_<version>_linux_<amd64|arm64>.tar.gz
 ./gotimer install
 ```
 
@@ -75,7 +84,7 @@ Settings are stored in `$XDG_CONFIG_HOME/gotimer/settings.json` (normally `~/.co
 ## Known limitations
 
 - Window position is not remembered. Fyne cannot read or set window position on Linux.
-- Release builds are linux/amd64 only, because Fyne needs CGO and cross-compiling CGO code needs a cross-toolchain.
+- Release builds are linux/amd64 and linux/arm64 only. Each is built natively, because Fyne needs CGO and cross-compiling CGO code needs a cross-toolchain.
 - Fyne has no explicit minimum window size API. The minimum size is the layout's natural minimum size.
 - Desktop notifications use Fyne's `SendNotification` (D-Bus). If no notification service is running, the notification is silently dropped.
 

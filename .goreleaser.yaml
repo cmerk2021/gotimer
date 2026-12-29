@@ -2,24 +2,35 @@ version: 2
 
 project_name: gotimer
 
-before:
-  hooks:
-    - go mod tidy
+# Fyne needs CGO (OpenGL/GLFW). Cross-compiling CGO code needs a C
+# cross-toolchain and target system libraries, which a plain setup doesn't
+# have. So we never cross-compile. Each architecture is built natively on
+# a matching machine. In CI, .github/workflows/release.yml runs this config
+# once on an amd64 runner and once on an arm64 runner. TARGET_ARCH selects
+# which build runs, and both jobs upload to the same GitHub release.
+# Locally TARGET_ARCH defaults to amd64. On an arm64 machine run
+# `TARGET_ARCH=arm64 goreleaser ...`.
 
 builds:
-  - id: gotimer
+  - id: gotimer-amd64
     binary: gotimer
     main: .
-    # Fyne needs CGO (OpenGL/GLFW). Cross-compiling CGO code needs a C
-    # cross-toolchain for each target, which a plain setup doesn't have.
-    # So the only target is the native linux/amd64 build. There are
-    # deliberately no arm64, windows, or darwin targets.
+    skip: '{{ ne (envOrDefault "TARGET_ARCH" "amd64") "amd64" }}'
     env:
       - CGO_ENABLED=1
-    goos:
-      - linux
-    goarch:
-      - amd64
+    goos: [linux]
+    goarch: [amd64]
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+  - id: gotimer-arm64
+    binary: gotimer
+    main: .
+    skip: '{{ ne (envOrDefault "TARGET_ARCH" "amd64") "arm64" }}'
+    env:
+      - CGO_ENABLED=1
+    goos: [linux]
+    goarch: [arm64]
     ldflags:
       - -s -w -X main.version={{.Version}}
 
@@ -32,14 +43,16 @@ archives:
       - LICENSE*
 
 checksum:
-  name_template: checksums.txt
+  # One checksum file per architecture, because each runner only sees its own archive.
+  name_template: 'gotimer_{{ .Version }}_{{ envOrDefault "TARGET_ARCH" "amd64" }}_checksums.txt'
 
 changelog:
   use: git
   sort: asc
 
-# Local releases only: no publishing, so
-# `goreleaser release --snapshot --clean` works without a GitHub token.
-# To publish to GitHub Releases later, remove this block.
+# Publishing: in CI, uploads go to the GitHub release that triggered the
+# workflow. keep-existing preserves the notes you wrote for that release.
+# Snapshot runs (`goreleaser release --snapshot --clean`) never publish
+# and need no token.
 release:
-  disable: true
+  mode: keep-existing

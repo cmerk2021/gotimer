@@ -1,0 +1,70 @@
+name: Release
+
+# Runs when you publish a GitHub release. It builds packaged linux/amd64
+# and linux/arm64 archives and attaches them to that release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {} # manual run: builds a snapshot and uploads it as a workflow artifact
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Fyne needs CGO, so each architecture is built natively on its own runner.
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install Fyne build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc pkg-config libgl1-mesa-dev xorg-dev libasound2-dev
+
+      - name: Test
+        run: go test ./...
+
+      - name: GoReleaser (publish to release)
+        if: github.event_name == 'release'
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: GoReleaser (snapshot)
+        if: github.event_name != 'release'
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean
+
+      - name: Upload snapshot artifacts
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gotimer-linux-${{ matrix.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*_checksums.txt
