@@ -163,7 +163,10 @@ func runGUI() {
 	})
 	gear.Importance = widget.LowImportance
 	header := container.NewBorder(nil, nil, nil, gear, mode.Object)
-	body := container.NewStack(pages...)
+	// Size the page area from the countdown view only, so switching to the
+	// stopwatch never grows the window. The stopwatch fits the same space;
+	// its lap list scrolls.
+	body := container.New(sameSizeLayout{ref: cd.Object}, pages...)
 	content := container.New(layout.NewCustomPaddedLayout(8, 10, 10, 10),
 		container.NewBorder(header, nil, nil, nil, body))
 	w.SetContent(content)
@@ -214,4 +217,17 @@ func runGUI() {
 		}
 	}()
 	w.ShowAndRun()
+}
+
+// sameSizeLayout stacks its children like a Stack, but its minimum size is
+// always ref's, whichever child is visible.
+type sameSizeLayout struct{ ref fyne.CanvasObject }
+
+func (l sameSizeLayout) MinSize([]fyne.CanvasObject) fyne.Size { return l.ref.MinSize() }
+
+func (l sameSizeLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	for _, o := range objs {
+		o.Move(fyne.NewPos(0, 0))
+		o.Resize(size)
+	}
 }
