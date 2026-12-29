@@ -12,7 +12,7 @@ func TestRoundTripAndFallback(t *testing.T) {
 		t.Fatal("missing file should give defaults")
 	}
 	s := Defaults()
-	s.Sound, s.Hours, s.Seconds, s.Mode, s.Width = false, 1, 30, "stopwatch", 400
+	s.Sound, s.Hours, s.Seconds, s.Mode = false, 1, 30, "stopwatch"
 	if err := Save(p, s); err != nil {
 		t.Fatal(err)
 	}

@@ -30,6 +30,9 @@ func TestInstallUninstall(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "gotimer-src")
 	os.WriteFile(src, []byte("binary"), 0o644)
 	icon := []byte("\x89PNG fake")
+	legacy := PathsFor(home).LegacyDesktop
+	os.MkdirAll(filepath.Dir(legacy), 0o755)
+	os.WriteFile(legacy, []byte("old"), 0o644)
 	for i := 0; i < 2; i++ { // idempotent
 		if err := Install(home, src, icon, io.Discard); err != nil {
 			t.Fatal(err)
@@ -45,6 +48,12 @@ func TestInstallUninstall(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(p.Desktop); !strings.Contains(string(b), "Exec="+p.Binary+"\n") {
 		t.Fatalf("desktop: %s", b)
+	}
+	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
+		t.Error("legacy gotimer.desktop not removed")
+	}
+	if filepath.Base(p.Desktop) != AppID+".desktop" {
+		t.Errorf("desktop file name %s", p.Desktop)
 	}
 	// installing from the installed location is a no-op copy
 	if err := Install(home, p.Binary, icon, io.Discard); err != nil {

@@ -8,20 +8,18 @@ import (
 )
 
 type Settings struct {
-	Sound        bool    `json:"sound"`
-	Notification bool    `json:"notification"`
-	Visual       bool    `json:"visual"`
-	Hours        int     `json:"hours"`
-	Minutes      int     `json:"minutes"`
-	Seconds      int     `json:"seconds"`
-	Mode         string  `json:"mode"` // "countdown" or "stopwatch"
-	Width        float32 `json:"width"`
-	Height       float32 `json:"height"`
+	Sound        bool   `json:"sound"`
+	Notification bool   `json:"notification"`
+	Visual       bool   `json:"visual"`
+	Hours        int    `json:"hours"`
+	Minutes      int    `json:"minutes"`
+	Seconds      int    `json:"seconds"`
+	Mode         string `json:"mode"` // "countdown" or "stopwatch"
 }
 
 func Defaults() Settings {
 	return Settings{Sound: true, Notification: true, Visual: true,
-		Minutes: 5, Mode: "countdown", Width: 280, Height: 260}
+		Minutes: 5, Mode: "countdown"}
 }
 
 // DefaultPath returns os.UserConfigDir()/gotimer/settings.json.
@@ -53,9 +51,6 @@ func (s *Settings) sanitize() {
 	s.Hours, s.Minutes, s.Seconds = clamp(s.Hours, 0, 99), clamp(s.Minutes, 0, 59), clamp(s.Seconds, 0, 59)
 	if s.Mode != "stopwatch" {
 		s.Mode = "countdown"
-	}
-	if s.Width < 150 || s.Height < 150 {
-		s.Width, s.Height = 280, 260
 	}
 }
 

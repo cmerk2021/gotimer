@@ -19,6 +19,8 @@ const AppID = "io.github.gotimer"
 // Paths are the files managed by install, relative to a home directory.
 type Paths struct {
 	Home, Binary, Icon, Desktop, AppsDir, IconsDir string
+	// LegacyDesktop is the .desktop name used by versions before 1.1.
+	LegacyDesktop string
 }
 
 func PathsFor(home string) Paths {
@@ -26,12 +28,15 @@ func PathsFor(home string) Paths {
 	icons := filepath.Join(share, "icons", "hicolor")
 	apps := filepath.Join(share, "applications")
 	return Paths{
-		Home:     home,
-		Binary:   filepath.Join(home, ".local", "bin", "gotimer"),
-		Icon:     filepath.Join(icons, "256x256", "apps", "gotimer.png"),
-		Desktop:  filepath.Join(apps, "gotimer.desktop"),
-		AppsDir:  apps,
-		IconsDir: icons,
+		Home:   home,
+		Binary: filepath.Join(home, ".local", "bin", "gotimer"),
+		Icon:   filepath.Join(icons, "256x256", "apps", "gotimer.png"),
+		// Named after the app ID: on Wayland the compositor matches the
+		// window's app_id to <app_id>.desktop to find the title-bar/taskbar icon.
+		Desktop:       filepath.Join(apps, AppID+".desktop"),
+		LegacyDesktop: filepath.Join(apps, "gotimer.desktop"),
+		AppsDir:       apps,
+		IconsDir:      icons,
 	}
 }
 
@@ -116,6 +121,9 @@ func Install(home, srcBinary string, icon []byte, out io.Writer) error {
 		return fmt.Errorf("install desktop file: %w", err)
 	}
 	fmt.Fprintf(out, "wrote %s\n", p.Desktop)
+	if err := os.Remove(p.LegacyDesktop); err == nil {
+		fmt.Fprintf(out, "removed old %s\n", p.LegacyDesktop)
+	}
 	RefreshCaches(p)
 	if !inPath(filepath.Dir(p.Binary), os.Getenv("PATH")) {
 		fmt.Fprintf(out, "warning: %s is not in $PATH (the launcher entry still works)\n", filepath.Dir(p.Binary))
@@ -137,7 +145,7 @@ func inPath(dir, path string) bool {
 func Uninstall(home, purgeDir string, out io.Writer) error {
 	p := PathsFor(home)
 	var errs []error
-	for _, f := range []string{p.Binary, p.Icon, p.Desktop} {
+	for _, f := range []string{p.Binary, p.Icon, p.Desktop, p.LegacyDesktop} {
 		err := os.Remove(f)
 		switch {
 		case err == nil:

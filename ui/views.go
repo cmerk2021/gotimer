@@ -223,7 +223,7 @@ func (c *Countdown) startFlash() {
 						return
 					}
 					if v {
-						c.display.Color = accent
+						c.display.Color = colPrimary
 					} else {
 						c.display.Color = colFg
 					}

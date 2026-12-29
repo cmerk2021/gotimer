@@ -100,7 +100,7 @@ func runCLI(args []string) int {
 func runGUI() {
 	useSystemCursor()
 	a := app.NewWithID(install.AppID)
-	a.Settings().SetTheme(ui.NewTheme())
+	a.Settings().SetTheme(ui.NewTheme(ui.SystemAccent()))
 	a.SetIcon(fyne.NewStaticResource("gotimer.png", assets.Icon))
 
 	path := settings.DefaultPath()
@@ -157,7 +157,7 @@ func runGUI() {
 		update(func(c *settings.Settings) { c.Mode = m })
 	}
 	gear := widget.NewButtonWithIcon("", theme.SettingsIcon(), func() {
-		ui.ShowSettings(w, get(), func(s settings.Settings) {
+		ui.ShowSettings(a, get(), func(s settings.Settings) {
 			update(func(c *settings.Settings) { c.Sound, c.Notification, c.Visual = s.Sound, s.Notification, s.Visual })
 		})
 	})
@@ -200,13 +200,8 @@ func runGUI() {
 		}
 	})
 
-	w.Resize(fyne.NewSize(start.Width, start.Height))
-	w.SetOnClosed(func() {
-		sz := w.Canvas().Size()
-		if sz.Width >= 150 && sz.Height >= 150 {
-			update(func(c *settings.Settings) { c.Width, c.Height = sz.Width, sz.Height })
-		}
-	})
+	// No Resize: the window opens at its content's minimum size.
+	w.SetMaster() // closing the timer window also closes Settings and quits
 
 	go func() {
 		t := time.NewTicker(50 * time.Millisecond)

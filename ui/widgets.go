@@ -19,14 +19,17 @@ var (
 	colPressed = color.NRGBA{0xff, 0xff, 0xff, 0x20}
 	colFg      = color.NRGBA{0xec, 0xed, 0xf1, 0xff}
 	colMuted   = color.NRGBA{0x7d, 0x81, 0x8c, 0xff}
-	colPrimary = color.NRGBA{0xff, 0x8a, 0x3d, 0xff}
-	accent     = color.NRGBA{0xff, 0x4d, 0x4d, 0xff}
+	colPrimary = DefaultAccent // replaced by NewTheme with the desktop accent
 )
 
 // darkTheme forces a dark, flat, rounded look regardless of system preference.
 type darkTheme struct{ base fyne.Theme }
 
-func NewTheme() fyne.Theme { return darkTheme{theme.DarkTheme()} }
+// NewTheme builds the dark theme using accent as the primary color.
+func NewTheme(accent color.NRGBA) fyne.Theme {
+	colPrimary = accent
+	return darkTheme{theme.DarkTheme()}
+}
 
 func (t darkTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 	switch n {
@@ -49,9 +52,11 @@ func (t darkTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color
 	case theme.ColorNamePrimary, theme.ColorNameFocus:
 		return colPrimary
 	case theme.ColorNameForegroundOnPrimary:
-		return color.NRGBA{0x14, 0x10, 0x0c, 0xff}
+		return onColor(colPrimary)
 	case theme.ColorNameSelection:
-		return color.NRGBA{0xff, 0x8a, 0x3d, 0x40}
+		c := colPrimary
+		c.A = 0x40
+		return c
 	}
 	return t.base.Color(n, theme.VariantDark)
 }
