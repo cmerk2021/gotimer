@@ -9,10 +9,10 @@ Fyne uses CGO and OpenGL. The audio library (oto) needs ALSA headers.
 Debian/Ubuntu:
 
 ```sh
-sudo apt install gcc pkg-config libgl1-mesa-dev xorg-dev libasound2-dev
+sudo apt install gcc pkg-config libgl1-mesa-dev xorg-dev libasound2-dev libwayland-dev libxkbcommon-dev wayland-protocols
 ```
 
-Fedora: `sudo dnf install gcc mesa-libGL-devel libXcursor-devel libXrandr-devel libXinerama-devel libXi-devel libXxf86vm-devel alsa-lib-devel`
+Fedora: `sudo dnf install gcc mesa-libGL-devel libXcursor-devel libXrandr-devel libXinerama-devel libXi-devel libXxf86vm-devel alsa-lib-devel wayland-devel libxkbcommon-devel wayland-protocols-devel`
 
 You also need Go 1.22 or newer.
 
